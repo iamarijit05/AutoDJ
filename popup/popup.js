@@ -1,191 +1,276 @@
 const tutorialSelect = document.getElementById("tutorialTab");
 const musicSelect = document.getElementById("musicTab");
-
 const pairButton = document.getElementById("pairButton");
+const delaySelect = document.getElementById("delaySelect");
+
+const pairingStatus = document.getElementById("pairingStatus");
+const statusText = document.getElementById("statusText");
+
+const playbackState = document.getElementById("playbackState");
+const playbackIndicator = document.getElementById("playbackIndicator");
+
 const unpairButton = document.getElementById("unpairButton");
 
-const tabsList = document.getElementById("tabsList");
-const pairingStatus = document.getElementById("pairingStatus");
+async function unpairTabs() {
+    const result = await chrome.storage.local.get("pairing");
+    const pairing = result.pairing;
 
+    if (pairing?.musicTabId) {
+        try {
+            await chrome.tabs.sendMessage(pairing.musicTabId, {
+                type: "MUSIC_COMMAND",
+                action: "RESUME",
+                delay: 0
+            });
+        } catch (error) {
+            console.log("AutoDJ: Music controller unavailable.");
+        }
+    }
+
+    await chrome.storage.local.remove([
+        "pairing",
+        "tutorialState"
+    ]);
+
+    await chrome.storage.local.set({
+        lastNotice: "Tabs successfully disconnected."
+    });
+
+    tutorialSelect.value = "";
+    musicSelect.value = "";
+
+    updatePlayback("WAITING");
+    setPairingStatus("Tabs successfully disconnected.");
+    unpairButton.hidden = true;
+}
+
+unpairButton.addEventListener("click", unpairTabs);
 let availableTabs = [];
 
 function isYouTube(url) {
-  return url?.startsWith("https://www.youtube.com/");
+    return url?.startsWith("https://www.youtube.com/");
 }
 
 function isMusicTab(url) {
-  return (
-    url?.startsWith("https://www.youtube.com/") ||
-    url?.startsWith("https://music.youtube.com/") ||
-    url?.startsWith("https://open.spotify.com/")
-  );
+    return (
+        url?.startsWith("https://www.youtube.com/") ||
+        url?.startsWith("https://music.youtube.com/") ||
+        url?.startsWith("https://open.spotify.com/")
+    );
+}
+
+function setPairingStatus(message, connected = false) {
+    statusText.textContent = message;
+    pairingStatus.classList.toggle("connected", connected);
+}
+
+function updatePlayback(state) {
+    const displayNames = {
+        PLAYING: "PLAYING",
+        PAUSED: "PAUSED",
+        BUFFERING: "BUFFERING",
+        ENDED: "ENDED",
+        CONNECTING: "CONNECTING",
+        DISCONNECTED: "DISCONNECTED",
+        ERROR: "ERROR"
+    };
+
+    playbackState.textContent = displayNames[state] || "WAITING";
+
+    playbackIndicator.classList.toggle(
+        "active",
+        state === "PLAYING" || state === "BUFFERING"
+    );
 }
 
 async function loadTabs() {
-  const tabs = await chrome.tabs.query({});
+    const tabs = await chrome.tabs.query({});
 
-  availableTabs = tabs.filter((tab) => isMusicTab(tab.url));
+    availableTabs = tabs.filter(tab => isMusicTab(tab.url));
 
-  tutorialSelect.innerHTML = '<option value="">Select tutorial tab</option>';
+    tutorialSelect.innerHTML =
+        '<option value="">Select YouTube tutorial</option>';
 
-  musicSelect.innerHTML = '<option value="">Select music tab</option>';
+    musicSelect.innerHTML =
+        '<option value="">Select music tab</option>';
 
-  tabsList.innerHTML = "";
+    availableTabs.forEach(tab => {
+        if (isYouTube(tab.url)) {
+            const option = document.createElement("option");
+            option.value = tab.id;
+            option.textContent = tab.title || "YouTube tutorial";
+            tutorialSelect.appendChild(option);
+        }
 
-  availableTabs.forEach((tab) => {
-    if (isYouTube(tab.url)) {
-      const option = document.createElement("option");
+        const musicOption = document.createElement("option");
+        musicOption.value = tab.id;
+        musicOption.textContent = tab.title || "Music tab";
+        musicSelect.appendChild(musicOption);
+    });
 
-      option.value = tab.id;
-      option.textContent = tab.title || "YouTube tab";
-
-      tutorialSelect.appendChild(option);
-    }
-
-    const musicOption = document.createElement("option");
-
-    musicOption.value = tab.id;
-    musicOption.textContent = tab.title || "Untitled tab";
-
-    musicSelect.appendChild(musicOption);
-
-    const tabElement = document.createElement("div");
-    tabElement.className = "tab-item";
-
-    const title = document.createElement("div");
-    title.className = "tab-title";
-    title.textContent = tab.title || "Untitled tab";
-
-    const url = document.createElement("div");
-    url.className = "tab-url";
-    url.textContent = tab.url || "";
-
-    tabElement.append(title, url);
-    tabsList.appendChild(tabElement);
-  });
-
-  await loadSavedPairing();
+    await loadSavedData();
 }
 
-async function loadSavedPairing() {
-  const result = await chrome.storage.local.get(["pairing", "lastNotice"]);
+async function loadSavedData() {
+    const result = await chrome.storage.local.get([
+        "pairing",
+        "tutorialState",
+        "resumeDelay",
+        "lastNotice"
+    ]);
 
-  const pairing = result.pairing;
+    const pairing = result.pairing;
 
-  if (!pairing) {
-    pairingStatus.textContent = result.lastNotice || "No tabs paired yet.";
+    delaySelect.value = String(result.resumeDelay ?? 2000);
 
-    unpairButton.hidden = true;
+    if (!pairing) {
+        unpairButton.hidden = true;
+        setPairingStatus(
+            result.lastNotice || "No tabs connected yet."
+        );
 
-    return;
-  }
+        updatePlayback("WAITING");
+        return;
+    }
+    unpairButton.hidden = false;
+    const tutorial = availableTabs.find(
+        tab => tab.id === pairing.tutorialTabId
+    );
 
-  const tutorial = availableTabs.find(
-    (tab) => tab.id === pairing.tutorialTabId,
-  );
+    const music = availableTabs.find(
+        tab => tab.id === pairing.musicTabId
+    );
 
-  const music = availableTabs.find((tab) => tab.id === pairing.musicTabId);
+    tutorialSelect.value = tutorial
+        ? String(tutorial.id)
+        : "";
 
-  tutorialSelect.value = tutorial ? String(tutorial.id) : "";
-  musicSelect.value = music ? String(music.id) : "";
+    musicSelect.value = music
+        ? String(music.id)
+        : "";
 
-  const tutorialName = tutorial?.title || "Tutorial tab disconnected";
-  const musicName = music?.title || "Music tab disconnected";
+    if (!tutorial || !music) {
+        setPairingStatus("A paired tab is disconnected.");
+        updatePlayback("DISCONNECTED");
+        return;
+    }
 
-  pairingStatus.textContent = `Tutorial: ${tutorialName} | Music: ${musicName}`;
+    setPairingStatus(
+        `Connected: ${tutorial.title} → ${music.title}`,
+        true
+    );
 
-  if (!tutorial || !music || !pairing.tutorialConnected) {
-    pairingStatus.textContent += " | Connection needs attention";
-  } else {
-    pairingStatus.textContent += " | Paired successfully";
-  }
-
-  unpairButton.hidden = false;
+    updatePlayback(result.tutorialState || "CONNECTING");
 }
 
 async function pairTabs() {
-  const tutorialId = Number(tutorialSelect.value);
-  const musicId = Number(musicSelect.value);
+    const tutorialId = Number(tutorialSelect.value);
+    const musicId = Number(musicSelect.value);
 
-  if (!tutorialSelect.value || !musicSelect.value) {
-    pairingStatus.textContent = "Please select both tabs first.";
+    if (!tutorialSelect.value || !musicSelect.value) {
+        setPairingStatus("Select both tabs first.");
+        return;
+    }
 
-    return;
-  }
+    if (tutorialId === musicId) {
+        setPairingStatus("Choose two different tabs.");
+        return;
+    }
 
-  if (tutorialId === musicId) {
-    pairingStatus.textContent = "Tutorial and music tabs cannot be the same.";
+    const tutorial = availableTabs.find(
+        tab => tab.id === tutorialId
+    );
 
-    return;
-  }
+    const music = availableTabs.find(
+        tab => tab.id === musicId
+    );
 
-  const tutorial = availableTabs.find((tab) => tab.id === tutorialId);
+    if (!tutorial || !music || !isYouTube(tutorial.url)) {
+        setPairingStatus("Select a valid YouTube tutorial.");
+        return;
+    }
 
-  const music = availableTabs.find((tab) => tab.id === musicId);
+    const pairing = {
+        tutorialTabId: tutorialId,
+        musicTabId: musicId,
+        tutorialConnected: true,
+        active: true
+    };
 
-  if (!tutorial || !music || !isYouTube(tutorial.url)) {
-    pairingStatus.textContent = "Please select a valid YouTube tutorial tab.";
-
-    return;
-  }
-
-  const pairing = {
-    tutorialTabId: tutorialId,
-    musicTabId: musicId,
-    tutorialConnected: true,
-    active: true,
-  };
-
-  await chrome.storage.local.set({
-    pairing,
-    tutorialState: "CONNECTING",
-    lastNotice: "",
-  });
-
-  try {
-    // Inject the tutorial detector.
-    await chrome.scripting.executeScript({
-      target: { tabId: tutorialId },
-      files: ["content/tutorial.js"],
+    await chrome.storage.local.set({
+        pairing,
+        tutorialState: "CONNECTING",
+        lastNotice: ""
     });
 
-    // Inject the music controller.
-    await chrome.scripting.executeScript({
-      target: { tabId: musicId },
-      files: ["content/music.js"],
-    });
+    try {
+        await chrome.scripting.executeScript({
+            target: { tabId: tutorialId },
+            files: ["content/tutorial.js"]
+        });
 
-    pairingStatus.textContent = `Successfully paired: ${tutorial.title} → ${music.title}`;
-  } catch (error) {
-    pairingStatus.textContent =
-      "Pairing saved, but a controller could not start.";
+        await chrome.scripting.executeScript({
+            target: { tabId: musicId },
+            files: ["content/music.js"]
+        });
 
-    console.error("AutoDJ injection error:", error);
-    return;
-  }
+        setPairingStatus(
+            `Connected: ${tutorial.title} → ${music.title}`,
+            true
+        );
 
-  pairingStatus.textContent = `Successfully paired: ${tutorial.title} → ${music.title}`;
+        updatePlayback("CONNECTING");
 
-  unpairButton.hidden = false;
+    } catch (error) {
+        setPairingStatus(
+            "Pairing saved, but a controller could not start."
+        );
+
+        console.error("AutoDJ injection error:", error);
+    }
 }
 
-async function unpairTabs() {
-  await chrome.storage.local.remove("pairing");
+async function saveResumeDelay() {
+    const delay = Number(delaySelect.value);
 
-  await chrome.storage.local.set({
-    lastNotice: "Tabs successfully unpaired.",
-  });
+    await chrome.storage.local.set({
+        resumeDelay: delay
+    });
 
-  tutorialSelect.value = "";
-  musicSelect.value = "";
-
-  pairingStatus.textContent = "Tabs successfully unpaired.";
-
-  unpairButton.hidden = true;
+    console.log(
+        `AutoDJ: Resume delay set to ${delay / 1000} seconds`
+    );
 }
 
 pairButton.addEventListener("click", pairTabs);
+delaySelect.addEventListener("change", saveResumeDelay);
 
-unpairButton.addEventListener("click", unpairTabs);
+chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local") return;
 
-loadTabs();
+    if (changes.tutorialState) {
+        updatePlayback(changes.tutorialState.newValue);
+    }
+
+    if (changes.pairing || changes.lastNotice) {
+        loadSavedData();
+    }
+
+    if (changes.resumeDelay) {
+        delaySelect.value = String(changes.resumeDelay.newValue);
+    }
+});
+
+async function initialize() {
+    const result = await chrome.storage.local.get("resumeDelay");
+
+    if (result.resumeDelay === undefined) {
+        await chrome.storage.local.set({
+            resumeDelay: 2000
+        });
+    }
+
+    await loadTabs();
+}
+
+initialize();

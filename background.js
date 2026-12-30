@@ -1,6 +1,5 @@
-console.log("AutoDJ background service worker started");
 
-const RESUME_DELAY = 2000;
+console.log("AutoDJ background service worker started");
 
 async function injectSelectedScript(tabId) {
     try {
@@ -32,7 +31,11 @@ async function injectSelectedScript(tabId) {
 }
 
 async function applyMusicState(state) {
-    const result = await chrome.storage.local.get("pairing");
+    const result = await chrome.storage.local.get([
+        "pairing",
+        "resumeDelay"
+    ]);
+
     const pairing = result.pairing;
 
     if (!pairing || !pairing.active) return;
@@ -51,7 +54,7 @@ async function applyMusicState(state) {
         await chrome.tabs.sendMessage(pairing.musicTabId, {
             type: "MUSIC_COMMAND",
             action,
-            delay: RESUME_DELAY
+            delay: result.resumeDelay ?? 2000
         });
 
         console.log("AutoDJ music command:", action);
@@ -121,8 +124,13 @@ chrome.runtime.onMessage.addListener((message, sender) => {
 
 chrome.tabs.onRemoved.addListener(async closedTabId => {
 
-    const result = await chrome.storage.local.get("pairing");
+    const result = await chrome.storage.local.get([
+        "pairing",
+        "resumeDelay"
+    ]);
+
     const pairing = result.pairing;
+    const resumeDelay = result.resumeDelay ?? 2000;
 
     if (!pairing || !pairing.active) return;
 
@@ -136,15 +144,15 @@ chrome.tabs.onRemoved.addListener(async closedTabId => {
             lastNotice: "Tutorial tab was closed."
         });
 
-        // Tutorial closed: resume music after the configured delay.
         try {
             await chrome.tabs.sendMessage(pairing.musicTabId, {
                 type: "MUSIC_COMMAND",
                 action: "RESUME",
-                delay: RESUME_DELAY
+                delay: resumeDelay
             });
+
         } catch (error) {
-            console.log("Music controller unavailable");
+            console.log("Music controller unavailable:", error.message);
         }
 
         console.log("AutoDJ: Tutorial tab disconnected");

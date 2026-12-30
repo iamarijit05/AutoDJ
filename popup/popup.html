@@ -1,74 +1,140 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AutoDJ</title>
     <link rel="stylesheet" href="popup.css">
 </head>
-
 <body>
 
-    <div class="container">
+    <main class="app">
 
-        <header>
-            <h2>AutoDJ</h2>
-            <span class="version">v1.0</span>
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-icon">A</div>
+                <div>
+                    <h1>AutoDJ</h1>
+                    <p>INTELLIGENT AUDIO CONTROL</p>
+                </div>
+            </div>
+
+            <span class="version">V1.0</span>
         </header>
 
-        <p class="subtitle">
-            Your intelligent background music controller.
-        </p>
-
-        <section class="selection-section">
-
-            <h3>Connect your tabs</h3>
-
-            <label for="tutorialTab">Tutorial Tab</label>
-            <select id="tutorialTab">
-                <option value="">Select tutorial tab</option>
-            </select>
-
-            <label for="musicTab">Music Tab</label>
-            <select id="musicTab">
-                <option value="">Select music tab</option>
-            </select>
-
-            <button id="pairButton">Pair Tabs</button>
-
-        </section>
-
-
-        <section class="status-section">
-
-            <h3>Pairing Status</h3>
-
-            <div id="pairingStatus">
-                No tabs paired yet.
+        <section class="hero">
+            <div class="hero-orb">
+                <span class="equalizer">♫</span>
             </div>
 
-            <button id="unpairButton" class="unpair-button" hidden>
-                Unpair Tabs
+            <div class="hero-content">
+                <span class="eyebrow">YOUR PERSONAL DJ</span>
+                <h2>Focus on<br>what matters.</h2>
+                <p>Your music adapts to your workflow automatically.</p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">01 / CONNECTION</span>
+                    <h3>Connect your tabs</h3>
+                </div>
+                <span class="live-dot"></span>
+            </div>
+
+            <div class="field">
+                <label for="tutorialTab">TUTORIAL SOURCE</label>
+                <select id="tutorialTab">
+                    <option value="">Select YouTube tutorial</option>
+                </select>
+            </div>
+
+            <div class="connection-line">
+                <span></span>
+                <span class="connection-symbol">↕</span>
+                <span></span>
+            </div>
+
+            <div class="field">
+                <label for="musicTab">MUSIC DESTINATION</label>
+                <select id="musicTab">
+                    <option value="">Select music tab</option>
+                </select>
+            </div>
+
+            <button id="pairButton" class="primary-button">
+                <span>Connect devices</span>
+                <span>↗</span>
             </button>
 
-        </section>
-
-
-        <section class="tabs-section">
-
-            <h3>Available Tabs</h3>
-
-            <div id="tabsList">
-                Loading tabs...
+            <div id="pairingStatus" class="status-box">
+                <span class="status-indicator"></span>
+                <span id="statusText">No tabs connected yet.</span>
             </div>
 
+            <button id="unpairButton" class="unpair-button">
+                Disconnect pairing
+            </button>
         </section>
 
-    </div>
+        <section class="section settings-section">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">02 / PREFERENCES</span>
+                    <h3>Playback settings</h3>
+                </div>
+                <span class="settings-icon">⚙</span>
+            </div>
+
+            <div class="setting-row">
+                <div>
+                    <strong>Resume delay</strong>
+                    <p>Wait before restarting music</p>
+                </div>
+
+                <select id="delaySelect" class="delay-select">
+                    <option value="1000">1 sec</option>
+                    <option value="2000">2 sec</option>
+                    <option value="3000">3 sec</option>
+                    <option value="5000">5 sec</option>
+                    <option value="10000">10 sec</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="section playback-section">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">03 / LIVE MONITOR</span>
+                    <h3>Playback status</h3>
+                </div>
+            </div>
+
+            <div class="playback-card">
+                <div class="playback-icon">◉</div>
+                <div>
+                    <span class="playback-label">TUTORIAL STATE</span>
+                    <strong id="playbackState">WAITING</strong>
+                </div>
+                <span id="playbackIndicator" class="playback-indicator"></span>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <span>Developed by <strong>Arijit</strong></span>
+            <a
+                href="https://www.linkedin.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                id="linkedinLink"
+            >
+                LinkedIn ↗
+            </a>
+        </footer>
+
+    </main>
 
     <script src="popup.js"></script>
-
 </body>
-
 </html>

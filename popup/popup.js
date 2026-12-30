@@ -143,15 +143,24 @@ async function pairTabs() {
   });
 
   try {
+    // Inject the tutorial detector.
     await chrome.scripting.executeScript({
       target: { tabId: tutorialId },
       files: ["content/tutorial.js"],
     });
+
+    // Inject the music controller.
+    await chrome.scripting.executeScript({
+      target: { tabId: musicId },
+      files: ["content/music.js"],
+    });
+
+    pairingStatus.textContent = `Successfully paired: ${tutorial.title} → ${music.title}`;
   } catch (error) {
     pairingStatus.textContent =
-      "Pairing saved, but tutorial detection could not start.";
+      "Pairing saved, but a controller could not start.";
 
-    console.error(error);
+    console.error("AutoDJ injection error:", error);
     return;
   }
 

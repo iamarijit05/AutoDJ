@@ -1,38 +1,79 @@
 console.log("AutoDJ background service worker started");
 
-async function injectTutorialScript(tabId) {
+const RESUME_DELAY = 2000;
+
+async function injectSelectedScript(tabId) {
     try {
         const result = await chrome.storage.local.get("pairing");
         const pairing = result.pairing;
 
-        if (
-            !pairing ||
-            !pairing.active ||
-            pairing.tutorialTabId !== tabId
-        ) {
-            return;
+        if (!pairing || !pairing.active) return;
+
+        let file = null;
+
+        if (pairing.tutorialTabId === tabId) {
+            file = "content/tutorial.js";
+        } else if (pairing.musicTabId === tabId) {
+            file = "content/music.js";
         }
+
+        if (!file) return;
 
         await chrome.scripting.executeScript({
             target: { tabId },
-            files: ["content/tutorial.js"]
+            files: [file]
         });
 
-        console.log("AutoDJ: Tutorial detection injected");
+        console.log("AutoDJ: Injected", file);
 
     } catch (error) {
         console.log("AutoDJ injection error:", error.message);
     }
 }
 
+async function applyMusicState(state) {
+    const result = await chrome.storage.local.get("pairing");
+    const pairing = result.pairing;
+
+    if (!pairing || !pairing.active) return;
+
+    let action;
+
+    if (state === "PLAYING" || state === "BUFFERING") {
+        action = "PAUSE";
+    } else if (state === "PAUSED" || state === "ENDED") {
+        action = "RESUME";
+    } else {
+        return;
+    }
+
+    try {
+        await chrome.tabs.sendMessage(pairing.musicTabId, {
+            type: "MUSIC_COMMAND",
+            action,
+            delay: RESUME_DELAY
+        });
+
+        console.log("AutoDJ music command:", action);
+
+    } catch (error) {
+        console.log(
+            "AutoDJ: Could not contact music controller:",
+            error.message
+        );
+    }
+}
+
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
     if (changeInfo.status === "complete") {
-        injectTutorialScript(tabId);
+        injectSelectedScript(tabId);
     }
 });
 
 chrome.runtime.onMessage.addListener((message, sender) => {
+
     if (message.type === "TUTORIAL_STATE") {
+
         chrome.storage.local.get("pairing").then(async result => {
             const pairing = result.pairing;
 
@@ -49,6 +90,31 @@ chrome.runtime.onMessage.addListener((message, sender) => {
             });
 
             console.log("Tutorial state:", message.state);
+
+            await applyMusicState(message.state);
+        });
+    }
+
+    if (message.type === "MUSIC_READY") {
+
+        chrome.storage.local.get([
+            "pairing",
+            "tutorialState"
+        ]).then(async result => {
+
+            const pairing = result.pairing;
+
+            if (
+                !pairing ||
+                !pairing.active ||
+                pairing.musicTabId !== sender.tab?.id
+            ) {
+                return;
+            }
+
+            if (result.tutorialState) {
+                await applyMusicState(result.tutorialState);
+            }
         });
     }
 });
@@ -69,6 +135,17 @@ chrome.tabs.onRemoved.addListener(async closedTabId => {
             tutorialState: "DISCONNECTED",
             lastNotice: "Tutorial tab was closed."
         });
+
+        // Tutorial closed: resume music after the configured delay.
+        try {
+            await chrome.tabs.sendMessage(pairing.musicTabId, {
+                type: "MUSIC_COMMAND",
+                action: "RESUME",
+                delay: RESUME_DELAY
+            });
+        } catch (error) {
+            console.log("Music controller unavailable");
+        }
 
         console.log("AutoDJ: Tutorial tab disconnected");
 

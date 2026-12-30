@@ -118,3 +118,18 @@ button:hover {
 .tab-url {
     color: #94a3b8;
 }
+
+
+.unpair-button {
+    margin-top: 10px;
+    background: #dc2626;
+}
+
+.unpair-button:hover {
+    background: #b91c1c;
+}
+
+#pairingStatus {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}

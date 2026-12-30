@@ -14,7 +14,7 @@
     <div class="container">
 
         <header>
-            <h2>🎵 AutoDJ</h2>
+            <h2>AutoDJ</h2>
             <span class="version">v1.0</span>
         </header>
 
@@ -22,9 +22,37 @@
             Your intelligent background music controller.
         </p>
 
+        <section class="selection-section">
+
+            <h3>Connect your tabs</h3>
+
+            <label for="tutorialTab">Tutorial Tab</label>
+            <select id="tutorialTab">
+                <option value="">Select tutorial tab</option>
+            </select>
+
+            <label for="musicTab">Music Tab</label>
+            <select id="musicTab">
+                <option value="">Select music tab</option>
+            </select>
+
+            <button id="pairButton">Pair Tabs</button>
+
+        </section>
+
+        <section class="status-section">
+
+            <h3>Pairing Status</h3>
+
+            <div id="pairingStatus">
+                No tabs paired yet.
+            </div>
+
+        </section>
+
         <section class="tabs-section">
 
-            <h3>Open browser tabs</h3>
+            <h3>Available Tabs</h3>
 
             <div id="tabsList">
                 Loading tabs...

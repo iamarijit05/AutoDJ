@@ -59,6 +59,29 @@ function isMusicTab(url) {
     );
 }
 
+function getMusicControllerFiles(url) {
+    let hostname;
+    try {
+        hostname = new URL(url).hostname;
+    } catch {
+        return null;
+    }
+
+    if (hostname === "open.spotify.com") {
+        return ["content/music.js", "content/spotify.js"];
+    }
+
+    if (hostname === "music.youtube.com") {
+        return ["content/music.js", "content/youtube-music.js"];
+    }
+
+    if (hostname === "www.youtube.com") {
+        return ["content/music.js"];
+    }
+
+    return null;
+}
+
 function setPairingStatus(message, connected = false) {
     statusText.textContent = message;
     pairingStatus.classList.toggle("connected", connected);
@@ -209,9 +232,14 @@ async function pairTabs() {
             files: ["content/tutorial.js"]
         });
 
+        const musicFiles = getMusicControllerFiles(music.url);
+        if (!musicFiles) {
+            throw new Error("This music tab is no longer supported.");
+        }
+
         await chrome.scripting.executeScript({
             target: { tabId: musicId },
-            files: ["content/music.js"]
+            files: musicFiles
         });
 
         setPairingStatus(

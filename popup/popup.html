@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,7 +16,7 @@
                 <div class="brand-icon">A</div>
                 <div>
                     <h1>AutoDJ</h1>
-                    <p>INTELLIGENT AUDIO CONTROL</p>
+                    <p>Music that knows when to play.</p>
                 </div>
             </div>
 
@@ -28,9 +29,9 @@
             </div>
 
             <div class="hero-content">
-                <span class="eyebrow">YOUR PERSONAL DJ</span>
-                <h2>Focus on<br>what matters.</h2>
-                <p>Your music adapts to your workflow automatically.</p>
+                <span class="eyebrow">YOUR MUSIC. YOUR FLOW.</span>
+                <h2>Stay focused.<br>Keep listening.</h2>
+                <p>Let your music follow your video playback automatically.</p>
             </div>
         </section>
 
@@ -44,9 +45,9 @@
             </div>
 
             <div class="field">
-                <label for="tutorialTab">TUTORIAL SOURCE</label>
+                <label for="tutorialTab">VIDEO TAB</label>
                 <select id="tutorialTab">
-                    <option value="">Select YouTube tutorial</option>
+                    <option value="">Select video tab</option>
                 </select>
             </div>
 
@@ -57,14 +58,14 @@
             </div>
 
             <div class="field">
-                <label for="musicTab">MUSIC DESTINATION</label>
+                <label for="musicTab">MUSIC TAB</label>
                 <select id="musicTab">
                     <option value="">Select music tab</option>
                 </select>
             </div>
 
             <button id="pairButton" class="primary-button">
-                <span>Connect devices</span>
+                <span>Connect tabs</span>
                 <span>↗</span>
             </button>
 
@@ -73,7 +74,7 @@
                 <span id="statusText">No tabs connected yet.</span>
             </div>
 
-            <button id="unpairButton" class="unpair-button">
+            <button id="unpairButton" class="unpair-button" hidden>
                 Disconnect pairing
             </button>
         </section>
@@ -114,7 +115,7 @@
             <div class="playback-card">
                 <div class="playback-icon">◉</div>
                 <div>
-                    <span class="playback-label">TUTORIAL STATE</span>
+                    <span class="playback-label">VIDEO STATE</span>
                     <strong id="playbackState">WAITING</strong>
                 </div>
                 <span id="playbackIndicator" class="playback-indicator"></span>
@@ -123,8 +124,9 @@
 
         <footer class="footer">
             <span>Developed by <strong>Arijit</strong></span>
+
             <a
-                href="https://www.linkedin.com/"
+                href="https://www.linkedin.com/in/arijitd05/"
                 target="_blank"
                 rel="noopener noreferrer"
                 id="linkedinLink"

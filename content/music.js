@@ -1,13 +1,12 @@
+console.log("AutoDJ: Shared music controller loaded");
 
-console.log("AutoDJ: Music controller loaded");
-
-if (window.__autodjMusicControllerLoaded) {
-    console.log("AutoDJ: Controller already running");
-} else {
-    window.__autodjMusicControllerLoaded = true;
-
-    let resumeTimer = null;
-    let lastPausedMedia = null;
+if (!window.__autodjMusicController) {
+    const controller = {
+        adapter: null,
+        lastPausedMedia: null,
+        adapterPaused: false,
+        resumeTimer: null
+    };
 
     function getMediaElements() {
         const mediaElements = [];
@@ -22,133 +21,85 @@ if (window.__autodjMusicControllerLoaded) {
             });
 
             root.querySelectorAll("*").forEach(element => {
-                if (element.shadowRoot) {
-                    scan(element.shadowRoot);
-                }
+                if (element.shadowRoot) scan(element.shadowRoot);
             });
         }
 
         scan(document);
-
         return mediaElements;
-    }
-
-    function findPlayingMedia() {
-        return getMediaElements().find(
-            media => !media.paused && !media.ended
-        );
     }
 
     function findMusicElement() {
         const mediaElements = getMediaElements();
-
         return (
             mediaElements.find(media => !media.paused && !media.ended) ||
             mediaElements.find(media => media.currentSrc || media.src)
         );
     }
 
-    function getSpotifyButton(action) {
-        const button = document.querySelector(
-            'button[data-testid="control-button-playpause"]'
-        );
-    
-        if (!button) return null;
-    
-        const label = (
-            button.getAttribute("aria-label") || ""
-        ).toLowerCase();
-    
-        if (action === "PAUSE" && label.includes("pause")) {
-            return button;
-        }
-    
-        if (action === "RESUME" && label.includes("play")) {
-            return button;
-        }
-    
-        return null;
-    }     
-
     function pauseMusic() {
-        clearTimeout(resumeTimer);
+        clearTimeout(controller.resumeTimer);
+        controller.adapterPaused = Boolean(
+            controller.adapter?.pause?.()
+        );
 
-        const mediaElements = getMediaElements();
+        if (controller.adapterPaused) return;
 
-        let pausedSomething = false;
-
-        mediaElements.forEach(media => {
+        getMediaElements().forEach(media => {
             if (!media.paused && !media.ended) {
-                lastPausedMedia = media;
+                controller.lastPausedMedia = media;
                 media.pause();
-                pausedSomething = true;
             }
         });
-
-        if (!pausedSomething && location.hostname === "open.spotify.com") {
-            const pauseButton = getSpotifyButton("PAUSE");
-
-            if (pauseButton) {
-                pauseButton.click();
-            }
-        }
-
-        console.log("AutoDJ: Pause command executed");
     }
 
     async function resumeMusic() {
-        if (location.hostname === "open.spotify.com") {
-            const playButton = getSpotifyButton("RESUME");
-    
-            if (playButton) {
-                playButton.click();
-                console.log("AutoDJ: Spotify resumed using player control");
-                return;
-            }
+        if (controller.adapterPaused) {
+            const resumed = controller.adapter?.resume?.();
+            controller.adapterPaused = false;
+            if (resumed) return;
         }
-    
+
         const media =
-            lastPausedMedia?.isConnected && lastPausedMedia.paused
-                ? lastPausedMedia
+            controller.lastPausedMedia?.isConnected &&
+            controller.lastPausedMedia.paused
+                ? controller.lastPausedMedia
                 : findMusicElement();
-    
+
         if (!media) {
             console.warn("AutoDJ: No playable media found");
             return;
         }
-    
+
         try {
             await media.play();
-            console.log("AutoDJ: Music resumed");
         } catch (error) {
             console.warn("AutoDJ: Resume failed:", error.message);
         }
     }
 
-    function handleMusicCommand(message) {
-        clearTimeout(resumeTimer);
+    chrome.runtime.onMessage.addListener(message => {
+        if (message.type !== "MUSIC_COMMAND") return;
 
+        clearTimeout(controller.resumeTimer);
         if (message.action === "PAUSE") {
             pauseMusic();
-            return;
-        }
-
-        if (message.action === "RESUME") {
-            const delay = message.delay ?? 2000;
-
-            resumeTimer = setTimeout(() => {
-                resumeMusic();
-            }, delay);
-        }
-    }
-
-    chrome.runtime.onMessage.addListener(message => {
-        if (message.type === "MUSIC_COMMAND") {
-            handleMusicCommand(message);
+        } else if (message.action === "RESUME") {
+            controller.resumeTimer = setTimeout(
+                resumeMusic,
+                message.delay ?? 2000
+            );
         }
     });
 
-    chrome.runtime.sendMessage({
-        type: "MUSIC_READY"
-    }).catch(() => {});
+    controller.registerAdapter = adapter => {
+        controller.adapter = adapter;
+    };
+
+    window.__autodjMusicController = controller;
 }
+
+// Provider files run in the same injection before this message is handled.
+setTimeout(() => {
+    chrome.runtime.sendMessage({ type: "MUSIC_READY" }).catch(() => {});
+}, 0);

@@ -1,7 +1,30 @@
 
 console.log("AutoDJ background service worker started");
 
-async function injectSelectedScript(tabId) {
+function getMusicControllerFiles(url) {
+    let hostname;
+    try {
+        hostname = new URL(url).hostname;
+    } catch {
+        return null;
+    }
+
+    if (hostname === "open.spotify.com") {
+        return ["content/music.js", "content/spotify.js"];
+    }
+
+    if (hostname === "music.youtube.com") {
+        return ["content/music.js", "content/youtube-music.js"];
+    }
+
+    if (hostname === "www.youtube.com") {
+        return ["content/music.js"];
+    }
+
+    return null;
+}
+
+async function injectSelectedScript(tabId, url) {
     try {
         const result = await chrome.storage.local.get("pairing");
         const pairing = result.pairing;
@@ -13,7 +36,7 @@ async function injectSelectedScript(tabId) {
         if (pairing.tutorialTabId === tabId) {
             file = "content/tutorial.js";
         } else if (pairing.musicTabId === tabId) {
-            file = "content/music.js";
+            file = getMusicControllerFiles(url);
         }
 
         if (!file) return;
@@ -67,9 +90,9 @@ async function applyMusicState(state) {
     }
 }
 
-chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     if (changeInfo.status === "complete") {
-        injectSelectedScript(tabId);
+        injectSelectedScript(tabId, tab.url);
     }
 });
 

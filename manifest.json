@@ -1,0 +1,27 @@
+
+{
+  "manifest_version": 3,
+  "name": "AutoDJ",
+  "version": "1.0.0",
+  "description": "Automatically manages background music while watching videos.",
+
+  "permissions": [
+    "tabs",
+    "storage"
+  ],
+
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://music.youtube.com/*",
+    "https://open.spotify.com/*"
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "AutoDJ"
+  }
+}

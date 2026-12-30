@@ -1,0 +1,72 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    width: 360px;
+    min-height: 300px;
+    background: #0f172a;
+    color: #f8fafc;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    padding: 20px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header h2 {
+    font-size: 22px;
+}
+
+.version {
+    font-size: 11px;
+    color: #94a3b8;
+    background: #1e293b;
+    padding: 5px 9px;
+    border-radius: 8px;
+}
+
+.subtitle {
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 8px;
+    margin-bottom: 24px;
+}
+
+.tabs-section h3 {
+    font-size: 14px;
+    margin-bottom: 14px;
+}
+
+#tabsList {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.tab-item {
+    padding: 12px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.tab-item .tab-title {
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.tab-item .tab-url {
+    color: #94a3b8;
+}
